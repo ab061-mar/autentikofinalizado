@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Sistema Administrativo & Vistorias | Palmer Imóveis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================
+       VARIAVEIS DE TEMA (OPTIMUS UI DARK)
+       ========================================== */
+    :root {
+      --bg-color: #0b0f19; --card-bg: #151a2d; --border-color: #2a3149;
+      --primary: #6366f1; --primary-hover: #4f46e5;
+      --text-main: #f8fafc; --text-muted: #94a3b8;
+      --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --input-bg: #0f1322;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-main); overflow-x: hidden; }
+
+    /* --- SPA NAV SYSTEM --- */
+    .view-container { display: none; min-height: 100vh; width: 100%; }
+    .view-container.active { display: flex; justify-content: center; align-items: center; animation: fadeIn 0.4s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* --- COMPONENTES LOGIN --- */
+    .card-login { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 40px 32px; width: 100%; max-width: 440px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); margin: 20px; }
+    .logo-container { text-align: center; margin-bottom: 20px; }
+    .logo-container img { width: 85px; height: 85px; border-radius: 22px; object-fit: cover; box-shadow: 0 8px 16px rgba(0,0,0,0.3); background: white; }
+    
+    /* --- INPUTS & FORMS --- */
+    .input-group { margin-bottom: 16px; text-align: left; position: relative; }
+    .input-group label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .input-group input, .input-group select, .input-group textarea { width: 100%; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 12px 14px; border-radius: 8px; font-size: 14px; outline: none; transition: border 0.2s; }
+    .input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color: var(--primary); }
+    .input-group input[readonly] { background: rgba(255,255,255,0.05); color: var(--text-muted); cursor: not-allowed; }
+    .checkbox-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; color: var(--text-main); cursor: pointer; }
+    .checkbox-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+
+    /* --- CATEGORIAS SANFONADAS (ACORDEÃO ETAPA 5) --- */
+    .cat-details { margin-bottom: 8px; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+    .cat-summary { background: var(--input-bg); padding: 12px 15px; font-weight: 600; color: var(--primary); cursor: pointer; list-style: none; user-select: none; transition: background 0.2s; }
+    .cat-summary:hover { background: rgba(99, 102, 241, 0.1); }
+    .cat-content { padding: 15px; background: var(--card-bg); border-top: 1px solid var(--border-color); }
+
+    /* --- COMPONENTE CUSTOMIZADO: SMART MULTI-SELECT (ANAMNESE) --- */
+    .smart-select-container { position: relative; width: 100%; }
+    .smart-tags-area { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .smart-tag { background: var(--primary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+    .smart-tag span { cursor: pointer; font-weight: bold; }
+    .smart-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; max-height: 200px; overflow-y: auto; z-index: 1000; box-shadow: 0 10px 25px rgba(0,0,0,0.5); padding: 8px; }
+    .smart-dropdown.open { display: block; animation: fadeIn 0.2s; }
+    .smart-option { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 6px; cursor: pointer; transition: background 0.2s; font-size: 13px; }
+    .smart-option:hover { background: var(--input-bg); }
+    .smart-option input { width: 16px; height: 16px; margin:0; cursor: pointer; accent-color: var(--primary); }
+    .smart-cat-badge { font-size: 10px; background: rgba(99, 102, 241, 0.15); color: var(--primary); padding: 3px 6px; border-radius: 4px; margin-right: 8px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* --- BOTOES --- */
+    .btn { width: 100%; background-color: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn:hover:not(:disabled) { background-color: var(--primary-hover); }
+    .btn-secondary { background: #334155; color: white; margin-top: 10px; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-link { background: none; color: var(--text-muted); border: none; width: 100%; margin-top: 15px; cursor: pointer; font-size: 13px; }
+
+    /* --- LAYOUT INTERNO DASHBOARD --- */
+    .dashboard-layout { display: flex; width: 100%; min-height: 100vh; }
+    .sidebar { width: 270px; background: var(--card-bg); border-right: 1px solid var(--border-color); padding: 20px; display: flex; flex-direction: column; z-index:10; }
+    .sidebar-logo { display: flex; align-items: center; gap: 15px; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+    .sidebar-logo img { width: 45px; height: 45px; border-radius: 12px; object-fit: cover; background: white; }
+    .nav-btn { background: transparent; color: var(--text-muted); border: none; padding: 12px 15px; text-align: left; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; margin-bottom: 6px; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
+    .nav-btn:hover, .nav-btn.active { background: var(--input-bg); color: var(--text-main); }
+    .nav-btn.config { border: 1px solid rgba(239, 68, 68, 0.15); color: #fca5a5; }
+
+    .main-content { flex: 1; padding: 35px; overflow-y: auto; position:relative; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid var(--border-color); }
+    .user-profile { font-size: 13px; color: var(--text-muted); background: var(--card-bg); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color); }
+
+    .dash-view { display: none; animation: fadeIn 0.3s; }
+    .dash-view.active { display: block; }
+
+    /* --- CARDS DE LISTAGEM DE LAUDOS (DASHBOARD INÍCIO) --- */
+    .laudo-card { background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+    .laudo-card:hover { border-color: var(--primary); }
+    .laudo-info h4 { font-size: 16px; margin-bottom: 5px; color: var(--text-main); }
+    .laudo-info p { font-size: 13px; color: var(--text-muted); margin-bottom: 3px; }
+
+    /* --- WIZARD DE VISTORIAS --- */
+    .wizard-header { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 25px; }
+    .progress-container { background: var(--input-bg); height: 8px; border-radius: 4px; width: 100%; overflow: hidden; margin-top: 12px; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), #a855f7); width: 0%; transition: width 0.3s ease; }
+    
+    .wizard-step-pane { display: none; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 30px; margin-bottom: 20px; position:relative; }
+    .wizard-step-pane.active { display: block; animation: fadeIn 0.3s; }
+    .wizard-step-pane h3 { font-size: 18px; margin-bottom: 20px; color: var(--primary); border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+    
+    .wizard-footer-nav { display: flex; gap: 15px; margin-top: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .dashboard-layout { flex-direction: column; } .sidebar { width: 100%; min-height: auto; } }
+
+    /* --- GLOBAL TOAST & UTILS --- */
+    #toast { position: fixed; top: 24px; right: 24px; background: #1e293b; border-left: 4px solid var(--primary); color: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); transform: translateX(150%); transition: transform 0.3s; z-index: 99999; font-size: 14px; font-weight: 500; }
+    #toast.show { transform: translateX(0); }
+    .user-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .config-section { background: var(--card-bg); padding: 25px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 20px; }
+    
+    .file-input-wrapper { display: flex; flex-direction: column; gap: 10px; }
+    .file-input-wrapper input[type="file"] { background: transparent; border: 1px dashed var(--border-color); padding: 20px; text-align: center; cursor: pointer; }
+    .foto-preview-container { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .foto-preview-box { position: relative; width: 80px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color); }
+    .foto-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+    .foto-loader { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; color: white; font-size: 10px; font-weight: bold; }
+  </style>
+</head>
+<body onclick="fecharTodosDropdowns(event)">
+
+  <div id="toast"></div>
+
+  <div id="route-auth" class="view-container active">
+    <div id="view-login" class="card-login" style="display: block;">
+      <div class="logo-container"><img id="ui-logo" src="https://img.icons8.com/fluency/96/000000/ok.png" alt="Logo"></div>
+      <h2 style="text-align:center; font-size:24px; margin-bottom:4px;" id="ui-nome-sistema">Carregando...</h2>
+      <p style="text-align:center; color:var(--text-muted); font-size:13px; margin-bottom:24px;">Gestão Administrativa & Laudos</p>
+      
+      <div class="input-group"><label>Usuário</label><input type="text" id="log-user" placeholder="Ex: admin"></div>
+      <div class="input-group"><label>Senha</label><input type="password" id="log-pass" placeholder="••••••••"></div>
+      <button class="btn" id="btn-login" onclick="fazerLogin()">Acessar Sistema</button>
+      <button class="btn-link" onclick="trocarFormulario('view-registro')">Meu primeiro acesso (Criar conta)</button>
+    </div>
+
+    <div id="view-registro" class="card-login" style="display: none;">
+      <h2 style="text-align:center; font-size:22px; margin-bottom:15px;">Criar Conta</h2>
+      <div class="input-group"><label>Nome Completo</label><input type="text" id="reg-nome" required></div>
+      <div class="input-group"><label>Data de Nascimento</label><input type="date" id="reg-nascimento"></div>
+      <div class="input-group"><label>Contato / Whatsapp</label><input type="text" id="reg-contato" oninput="mascaraTelefone(this)" placeholder="(00) 00000-0000"></div>
+      <div class="input-group"><label>E-mail</label><input type="email" id="reg-email" required></div>
+      <div class="input-group"><label>Usuário</label><input type="text" id="reg-user" required minlength="3"></div>
+      <div class="input-group"><label>Senha (mínimo 6 caracteres)</label><input type="password" id="reg-pass" required minlength="6"></div>
+      <div class="input-group"><label>Confirmar Senha</label><input type="password" id="reg-pass-confirm" required minlength="6"></div>
+      <button class="btn" id="btn-reg" onclick="finalizarCadastro()">Enviar para Análise</button>
+      <button class="btn-link" onclick="trocarFormulario('view-login')">← Voltar</button>
+    </div>
+  </div>
+
+  <div id="route-dashboard" class="view-container">
+    <div class="dashboard-layout">
+      
+      <div class="sidebar">
+        <div class="sidebar-logo">
+          <img id="dash-logo" src="https://img.icons8.com/fluency/96/000000/ok.png" alt="Logo">
+          <h3 id="dash-nome-sistema">Sistema</h3>
+        </div>
+        <button class="nav-btn active" onclick="navegarDashboard('dash-inicio', this, 'Painel Geral')">🏠 Início / Meus Laudos</button>
+        <button class="nav-btn" onclick="navegarDashboard('dash-vistoria-wizard', this, 'Assistente de Vistoria')">📋 Nova Vistoria</button>
+        <div style="flex:1"></div>
+        <button class="nav-btn config" onclick="tentarAbrirConfiguracoes(this)">⚙️ Configurações Root</button>
+        <button class="nav-btn" onclick="sairSistema()" style="margin-top:10px;">🚪 Sair do Sistema</button>
+      </div>
+
+      <div class="main-content">
+        <div class="top-bar">
+          <h1 id="titulo-pagina">Painel Geral</h1>
+          <div class="user-profile" id="user-display">Buscando perfil...</div>
+        </div>
+
+        <div id="dash-inicio" class="dash-view active">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2 style="color:var(--text-main);">Consulta de Laudos Gerados</h2>
+            <button class="btn" style="width:auto; padding:10px 20px; font-size:13px;" onclick="document.querySelectorAll('.nav-btn')[1].click()">+ Fazer Vistoria</button>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">Aqui estão listadas as vistorias sincronizadas na nuvem.</p>
+          <div id="lista-laudos-dashboard">
+            </div>
+        </div>
+
+        <div id="dash-configs" class="dash-view">
+          <div class="config-section" style="max-width: 650px;">
+            <h3 style="margin-bottom:15px; color:var(--primary)">Customização Visual & Identidade da Empresa</h3>
+            <div class="grid-2">
+              <div class="input-group"><label>Nome do Documento / Sistema</label><input type="text" id="cfg-nome"></div>
+              <div class="input-group"><label>Modo de Manutenção</label><select id="cfg-manutencao"><option value="FALSE">Desativado (Sistema Online)</option><option value="TRUE">Ativado (Bloqueia Suporte Técnico)</option></select></div>
+            </div>
+            <div class="input-group"><label>URL do Logotipo (Link do Drive ou Externo)</label><input type="text" id="cfg-logo"></div>
+            <div class="grid-2">
+              <div class="input-group"><label>Site da Imobiliária</label><input type="text" id="cfg-site"></div>
+              <div class="input-group"><label>Corretor Majoritário</label><input type="text" id="cfg-corretor"></div>
+            </div>
+            <div class="grid-2">
+               <div class="input-group"><label>Endereço Completo (Matriz)</label><input type="text" id="cfg-endereco"></div>
+               <div class="input-group"><label>Nº do CRECI</label><input type="text" id="cfg-creci"></div>
+            </div>
+            <button class="btn" onclick="salvarConfigs()">Salvar Parâmetros Globais</button>
+          </div>
+          <div class="config-section">
+            <h3 style="margin-bottom:15px; color:var(--primary)">Gestão de Equipe e Aprovações</h3>
+            <div id="wrapper-usuarios">Carregando usuários...</div>
+          </div>
+        </div>
+
+        <div id="dash-vistoria-wizard" class="dash-view">
+          <div class="wizard-header">
+            <span style="font-size:14px; font-weight:600; color:var(--text-muted);" id="txt-progresso-etapa">Iniciando Laudo...</span>
+            <div class="progress-container"><div id="wizard-progress-bar" class="progress-bar"></div></div>
+          </div>
+
+          <form id="form-vistoria-completo" onsubmit="event.preventDefault();">
+            <div class="wizard-step-pane active" data-step="1">
+              <h3>ETAPA 1 - Partes e Vistoriadores</h3>
+              <div class="grid-2">
+                <div class="input-group"><label>Número do Laudo</label><input type="text" id="etapa1_numeroLaudo" name="etapa1_numeroLaudo" readonly></div>
+                <div class="input-group"><label>Vistoriador Responsável</label>
+                  <select name="etapa1_vistoriador" id="input-responsavel" required>
+                    <option value="">Selecione na lista...</option>
+                    <option value="Antonio Barros da Costa Neto">Antonio Barros da Costa Neto</option>
+                    <option value="Rycky de Palmer Melo Dias">Rycky de Palmer Melo Dias</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="input-group"><label>Data da Vistoria</label><input type="date" name="etapa1_data" required></div>
+                <div class="input-group"><label>Hora</label><input type="time" name="etapa1_hora" required></div>
+              </div>
+              <div class="grid-2">
+                <div class="input-group"><label>Nome do Proprietário</label><input type="text" name="etapa1_proprietario" required></div>
+                <div class="input-group"><label>CPF do Proprietário</label><input type="text" name="etapa1_cpf_prop" oninput="mascaraCPF(this)" placeholder="000.000.000-00" required></div>
+              </div>
+              <div class="grid-2">
+                <div class="input-group"><label>Nome do Locatário</label><input type="text" name="etapa1_locatario" required></div>
+                <div class="input-group"><label>CPF do Locatário</label><input type="text" name="etapa1_cpf_loc" oninput="mascaraCPF(this)" placeholder="000.000.000-00" required></div>
+              </div>
+              <div class="grid-2">
+                <div class="input-group"><label>Contato / Whatsapp</label><input type="text" name="etapa1_contato" oninput="mascaraTelefone(this)" placeholder="(00) 00000-0000" required></div>
+                <div class="input-group"><label>E-mail de Contato</label><input type="email" name="etapa1_email" placeholder="email@exemplo.com"></div>
+              </div>
+            </div>
+
+            <div class="wizard-step-pane" data-step="2">
+              <h3>ETAPA 2 - Localização do Imóvel</h3>
+              <div class="grid-2">
+                <div class="input-group"><label>Rua/Avenida</label><input type="text" name="etapa2_rua" required></div>
+                <div class="input-group"><label>Número</label><input type="text" name="etapa2_numero" required></div>
+              </div>
+              <div class="input-group"><label>Referência de Localização</label><input type="text" name="etapa2_referencia"></div>
+              <div class="grid-2">
+                <div class="input-group"><label>Bairro</label><input type="text" name="etapa2_bairro" required></div>
+                <div class="input-group"><label>Cidade</label><input type="text" name="etapa2_cidade" required></div>
+              </div>
+              <div class="input-group"><label>CEP</label><input type="text" name="etapa2_cep" oninput="mascaraCEP(this)" placeholder="00000-000" required></div>
+            </div>
+
+            <div class="wizard-step-pane" data-step="3">
+              <h3>ETAPA 3 - Detalhes da Operação</h3>
+              <div class="grid-2">
+                <div class="input-group"><label>Tipo de Vistoria</label><select name="etapa3_tipo" required><option>Entrada</option><option>Saída</option><option>Constatação</option></select></div>
+                <div class="input-group"><label>Estado Geral Avaliado Inicialmente</label><select name="etapa3_estado" required><option>Excelente</option><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
+              </div>
+              <div class="input-group"><label>Categoria do Imóvel</label>
+                <select name="etapa3_categoria" id="sel-categoria" onchange="verificarCategoria()" required>
+                  <option value="Apartamento">Apartamento</option><option value="Casa">Casa</option><option value="Ponto Comercial">Ponto Comercial</option><option value="Flat">Flat</option><option value="JK">JK</option><option value="Terreno">Terreno</option><option value="Galpão">Galpão</option><option value="Imóvel Comercial">Imóvel Comercial</option><option value="Unidade Hoteleira">Unidade Hoteleira</option><option value="Casa em Condomínio">Casa em Condomínio</option><option value="Casa Geminada">Casa Geminada</option><option value="Outros">Outros (Especificar)</option>
+                </select>
+                <input type="text" id="input-categoria-outros" name="etapa3_categoria_outros" placeholder="Especifique a categoria..." style="display:none; margin-top:8px;">
+              </div>
+              <div class="input-group"><label>Tipo de Locação Acordada</label>
+                <select name="etapa3_locacao" id="sel-locacao" onchange="verificarLocacao()" required>
+                  <option value="Anual">Anual</option><option value="Semestral">Semestral</option><option value="Semana">Semana</option><option value="Dia">Dia (Especificar Qtd)</option>
+                </select>
+                <input type="number" id="input-locacao-dia" name="etapa3_locacao_dias" placeholder="Quantidade de Dias..." style="display:none; margin-top:8px;">
+              </div>
+            </div>
+
+            <div class="wizard-step-pane" data-step="4">
+              <h3>ETAPA 4 - Itens Entregues & Infraestrutura</h3>
+              <div style="background: var(--card-bg); border:1px solid var(--border-color); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                <label style="font-size: 12px; font-weight: 600; color: var(--primary); display:block; margin-bottom:10px;">SELECIONE E INFORME A QUANTIDADE RECEBIDA:</label>
+                <div class="checkbox-item" style="justify-content: space-between;"><label><input type="checkbox" onchange="toggleQtd(this, 'qtd-chaves')"> Chaves do Imóvel</label><input type="number" id="qtd-chaves" name="qtd_chaves" placeholder="Qtd" min="1" style="width:70px; display:none; background:var(--input-bg); border:1px solid var(--border-color); color:white; padding:5px; border-radius:4px;"></div>
+                <div class="checkbox-item" style="justify-content: space-between;"><label><input type="checkbox" onchange="toggleQtd(this, 'qtd-portao')"> Controles do Portão</label><input type="number" id="qtd-portao" name="qtd_portao" placeholder="Qtd" min="1" style="width:70px; display:none; background:var(--input-bg); border:1px solid var(--border-color); color:white; padding:5px; border-radius:4px;"></div>
+                <div class="checkbox-item" style="justify-content: space-between;"><label><input type="checkbox" onchange="toggleQtd(this, 'qtd-cerca')"> Controles de Cerca Elétrica</label><input type="number" id="qtd-cerca" name="qtd_cerca" placeholder="Qtd" min="1" style="width:70px; display:none; background:var(--input-bg); border:1px solid var(--border-color); color:white; padding:5px; border-radius:4px;"></div>
+                <div class="checkbox-item" style="justify-content: space-between;"><label><input type="checkbox" onchange="toggleQtd(this, 'qtd-alarme')"> Controles de Alarme</label><input type="number" id="qtd-alarme" name="qtd_alarme" placeholder="Qtd" min="1" style="width:70px; display:none; background:var(--input-bg); border:1px solid var(--border-color); color:white; padding:5px; border-radius:4px;"></div>
+                <div class="checkbox-item" style="justify-content: space-between;"><label><input type="checkbox" onchange="toggleQtd(this, 'qtd-tv')"> Controles de TV</label><input type="number" id="qtd-tv" name="qtd_tv" placeholder="Qtd" min="1" style="width:70px; display:none; background:var(--input-bg); border:1px solid var(--border-color); color:white; padding:5px; border-radius:4px;"></div>
+                <div class="checkbox-item" style="justify-content: space-between;"><label><input type="checkbox" onchange="toggleQtd(this, 'qtd-ar')"> Controles de Ar-Condicionado</label><input type="number" id="qtd-ar" name="qtd_ar" placeholder="Qtd" min="1" style="width:70px; display:none; background:var(--input-bg); border:1px solid var(--border-color); color:white; padding:5px; border-radius:4px;"></div>
+              </div>
+              <div class="grid-2">
+                <div class="input-group"><label>Energia Inclusa no Aluguel?</label><select name="etapa4_energia"><option>Não</option><option>Sim</option></select></div>
+                <div class="input-group"><label>Água Inclusa no Aluguel?</label><select name="etapa4_agua"><option>Não</option><option>Sim</option></select></div>
+              </div>
+              <div class="grid-2">
+                <div class="input-group"><label>Forma de Energia</label><select name="etapa4_forma_energia"><option>Convencional</option><option>Solar</option></select></div>
+                <div class="input-group"><label>Nº do Medidor de Energia</label><input type="text" name="etapa4_medidor" placeholder="Ex: 123456789"></div>
+              </div>
+            </div>
+
+            <div class="wizard-step-pane" data-step="5" id="step-selecao-ambientes">
+              <h3>ETAPA 5 - Mapeamento de Ambientes</h3>
+              <p style="font-size:12px; color:var(--warning); margin-bottom:15px;">Informe a quantidade de cada cômodo. O sistema gerará as etapas de avaliação com envio de FOTOS apenas para os ambientes selecionados.</p>
+              <div style="max-height: 450px; overflow-y: auto; padding-right: 10px;">
+                <details class="cat-details"><summary class="cat-summary">🛋️ Salas</summary><div class="cat-content grid-2"><div class="input-group"><label>Sala de estar</label><input type="number" class="room-qty" data-name="Sala de estar" min="0" value="0"></div><div class="input-group"><label>Sala de TV</label><input type="number" class="room-qty" data-name="Sala de TV" min="0" value="0"></div><div class="input-group"><label>Sala de jantar</label><input type="number" class="room-qty" data-name="Sala de jantar" min="0" value="0"></div><div class="input-group"><label>Lavabo</label><input type="number" class="room-qty" data-name="Lavabo" min="0" value="0"></div><div class="input-group"><label>Escritório</label><input type="number" class="room-qty" data-name="Escritório" min="0" value="0"></div></div></details>
+                <details class="cat-details"><summary class="cat-summary">🛏️ Quartos e Closets</summary><div class="cat-content grid-2"><div class="input-group"><label>Quarto Padrão</label><input type="number" class="room-qty" data-name="Quarto Padrão" min="0" value="0"></div><div class="input-group"><label>Suíte Master</label><input type="number" class="room-qty" data-name="Suíte master" min="0" value="0"></div><div class="input-group"><label>Suíte Simples</label><input type="number" class="room-qty" data-name="Suíte simples" min="0" value="0"></div><div class="input-group"><label>Closet</label><input type="number" class="room-qty" data-name="Closet" min="0" value="0"></div></div></details>
+                <details class="cat-details"><summary class="cat-summary">🚿 Banheiros</summary><div class="cat-content grid-2"><div class="input-group"><label>Banheiro social</label><input type="number" class="room-qty" data-name="Banheiro social" min="0" value="0"></div><div class="input-group"><label>Banheiro da suíte</label><input type="number" class="room-qty" data-name="Banheiro da suíte" min="0" value="0"></div><div class="input-group"><label>Banheiro externo</label><input type="number" class="room-qty" data-name="Banheiro externo" min="0" value="0"></div></div></details>
+                <details class="cat-details"><summary class="cat-summary">🍳 Cozinha e Apoio</summary><div class="cat-content grid-2"><div class="input-group"><label>Cozinha</label><input type="number" class="room-qty" data-name="Cozinha" min="0" value="0"></div><div class="input-group"><label>Cozinha gourmet</label><input type="number" class="room-qty" data-name="Cozinha gourmet" min="0" value="0"></div><div class="input-group"><label>Copa</label><input type="number" class="room-qty" data-name="Copa" min="0" value="0"></div><div class="input-group"><label>Despensa</label><input type="number" class="room-qty" data-name="Despensa" min="0" value="0"></div></div></details>
+                <details class="cat-details"><summary class="cat-summary">🧺 Lavanderia e Serviço</summary><div class="cat-content grid-2"><div class="input-group"><label>Área de serviço</label><input type="number" class="room-qty" data-name="Área de serviço" min="0" value="0"></div><div class="input-group"><label>Lavanderia</label><input type="number" class="room-qty" data-name="Lavanderia" min="0" value="0"></div><div class="input-group"><label>Quarto de empregada</label><input type="number" class="room-qty" data-name="Quarto de empregada" min="0" value="0"></div><div class="input-group"><label>Banheiro de empregada</label><input type="number" class="room-qty" data-name="Banheiro de empregada" min="0" value="0"></div></div></details>
+                <details class="cat-details"><summary class="cat-summary">🌅 Varandas e Lazer</summary><div class="cat-content grid-2"><div class="input-group"><label>Varanda</label><input type="number" class="room-qty" data-name="Varanda" min="0" value="0"></div><div class="input-group"><label>Sacada</label><input type="number" class="room-qty" data-name="Sacada" min="0" value="0"></div><div class="input-group"><label>Área gourmet</label><input type="number" class="room-qty" data-name="Área gourmet" min="0" value="0"></div><div class="input-group"><label>Churrasqueira</label><input type="number" class="room-qty" data-name="Churrasqueira" min="0" value="0"></div><div class="input-group"><label>Piscina</label><input type="number" class="room-qty" data-name="Piscina" min="0" value="0"></div></div></details>
+                <details class="cat-details"><summary class="cat-summary">🚗 Garagens e Estrutura Externa</summary><div class="cat-content grid-2"><div class="input-group"><label>Garagem coberta</label><input type="number" class="room-qty" data-name="Garagem coberta" min="0" value="0"></div><div class="input-group"><label>Quintal</label><input type="number" class="room-qty" data-name="Quintal" min="0" value="0"></div><div class="input-group"><label>Fachada</label><input type="number" class="room-qty" data-name="Fachada" min="0" value="0"></div><div class="input-group"><label>Corredor Lateral</label><input type="number" class="room-qty" data-name="Corredor Lateral" min="0" value="0"></div></div></details>
+                <details class="cat-details"><summary class="cat-summary">🏢 Ambientes Comerciais/Especiais</summary><div class="cat-content grid-2"><div class="input-group"><label>Loja/Salão</label><input type="number" class="room-qty" data-name="Loja" min="0" value="0"></div><div class="input-group"><label>Recepção</label><input type="number" class="room-qty" data-name="Recepção" min="0" value="0"></div><div class="input-group"><label>Estoque</label><input type="number" class="room-qty" data-name="Estoque" min="0" value="0"></div><div class="input-group"><label>Galpão</label><input type="number" class="room-qty" data-name="Galpão" min="0" value="0"></div></div></details>
+              </div>
+            </div>
+
+            <div id="dynamic-steps-container"></div>
+            <div id="final-steps-container"></div>
+
+            <div class="wizard-footer-nav">
+              <button type="button" class="btn btn-secondary" id="btn-wizard-prev" onclick="navegarPasso(-1)" disabled>← Anterior</button>
+              <button type="button" class="btn" id="btn-wizard-next" onclick="navegarPasso(1)">Avançar →</button>
+              <button type="button" class="btn" id="btn-wizard-submit" style="background:var(--success); display:none;" onclick="enviarLaudoFinal()">✓ Trancar e Salvar Laudo</button>
+            </div>
+
+          </form>
+
+          <div id="wizard-tela-final" style="display:none; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 40px; text-align: center; margin-top:20px;">
+            <div style="font-size: 50px; margin-bottom: 15px;">✔</div>
+            <h2 style="color:var(--success)">Laudo Trancado e Armazenado!</h2>
+            <p style="color:var(--text-muted); margin-top:10px; margin-bottom:30px;">O Laudo e as Fotos dos ambientes foram enviados para o Google Drive e Planilha.</p>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:10px;">
+              <button class="btn" onclick="resetarFormularioVistoria(); navegarDashboard('dash-inicio', document.querySelectorAll('.nav-btn')[0], 'Painel Geral')">Voltar para o Início</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- VARIÁVEIS GLOBAIS ---
+    var passoAtual = 1;
+    var totalPassosFixosIniciais = 5;
+    var totalPassosDinamicos = 0;
+    var totalPassosFinais = 2;
+    var totalPassos = totalPassosFixosIniciais + totalPassosFinais;
+    
+    var bancoAnamneseGlobal = [];
+    var selecoesAnamnese = {};
+    var uploadsPendentes = 0;
+
+    // --- UTILIDADE: SANITIZAR TEXTO PARA innerHTML ---
+    function sanitizar(texto) {
+      if (!texto) return '';
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(texto));
+      return div.innerHTML;
+    }
+
+    // --- INICIALIZAÇÃO ---
+    window.onload = function() {
+      atualizarConfiguracoesSaaS();
+      carregarBancoAnamnese(); 
+      document.getElementById('etapa1_numeroLaudo').value = Math.floor(10000000 + Math.random() * 90000000);
+      atualizarBarraProgresso();
+      carregarMeusLaudosDashboard();
+    };
+
+    function carregarBancoAnamnese() {
+      google.script.run.withSuccessHandler(function(res) { if(res.sucesso) bancoAnamneseGlobal = res.dados; }).getClausulasAnamnese();
+    }
+
+    function atualizarConfiguracoesSaaS() {
+      google.script.run.withSuccessHandler(function(res) {
+        if(res.sucesso) {
+          document.getElementById('ui-nome-sistema').innerText = res.nome;
+          document.getElementById('dash-nome-sistema').innerText = res.nome;
+          if(res.logoBase64) {
+            document.getElementById('ui-logo').src = res.logoBase64;
+            document.getElementById('dash-logo').src = res.logoBase64;
+          }
+          document.getElementById('cfg-nome').value = res.nome;
+          document.getElementById('cfg-logo').value = res.logoRaw;
+          document.getElementById('cfg-manutencao').value = res.manutencao ? "TRUE" : "FALSE";
+          document.getElementById('cfg-site').value = res.site || "";
+          document.getElementById('cfg-endereco').value = res.endereco || "";
+          document.getElementById('cfg-corretor').value = res.corretor || "";
+          document.getElementById('cfg-creci').value = res.creci || "";
+
+          var selectResponsavel = document.getElementById('input-responsavel');
+          if(res.corretor && selectResponsavel.value === "") {
+             var optionExists = Array.from(selectResponsavel.options).some(function(opt) { return opt.value === res.corretor; });
+             if(!optionExists) selectResponsavel.add(new Option(res.corretor, res.corretor));
+             selectResponsavel.value = res.corretor;
+          }
+        }
+      }).getConfiguracoesGlobais();
+    }
+
+    // --- DASHBOARD DE LAUDOS (COM SANITIZAÇÃO XSS) ---
+    function carregarMeusLaudosDashboard() {
+      var container = document.getElementById('lista-laudos-dashboard');
+      container.innerHTML = "<p style='color:var(--text-muted);'>Carregando vistorias recentes...</p>";
+      google.script.run.withSuccessHandler(function(res) {
+         if(res.sucesso && res.dados.length > 0) {
+           var html = "";
+           res.dados.forEach(function(laudo) {
+              html += '<div class="laudo-card"><div class="laudo-info">' +
+                '<h4>Vistoria: ' + sanitizar(laudo.id) + '</h4>' +
+                '<p><b>Data:</b> ' + sanitizar(laudo.dataVistoria) + '</p>' +
+                '<p><b>Proprietário:</b> ' + sanitizar(laudo.proprietario) + ' | <b>Locatário:</b> ' + sanitizar(laudo.locatario) + '</p>' +
+                '<p><b>Endereço:</b> ' + sanitizar(laudo.endereco) + '</p>' +
+                '</div><div>' +
+                '<span style="font-size:12px; color:var(--success); background:rgba(16, 185, 129, 0.1); padding:5px 10px; border-radius:12px;">Sincronizado</span>' +
+                '</div></div>';
+           });
+           container.innerHTML = html;
+         } else {
+           container.innerHTML = "<p style='color:var(--text-muted);'>Nenhum laudo encontrado na base de dados.</p>";
+         }
+      }).getMeusLaudos();
+    }
+
+    // --- MÁSCARAS INTELIGENTES ---
+    function mascaraCPF(i) { var v = i.value.replace(/\D/g, "").substring(0, 11); v = v.replace(/(\d{3})(\d)/, "$1.$2"); v = v.replace(/(\d{3})(\d)/, "$1.$2"); v = v.replace(/(\d{3})(\d{1,2})$/, "$1-$2"); i.value = v; }
+    function mascaraTelefone(i) { var v = i.value.replace(/\D/g, "").substring(0, 11); v = v.replace(/^(\d{2})(\d)/g, "($1) $2"); v = v.replace(/(\d)(\d{4})$/, "$1-$2"); i.value = v; }
+    function mascaraCEP(i) { var v = i.value.replace(/\D/g, "").substring(0, 8); v = v.replace(/^(\d{5})(\d)/, "$1-$2"); i.value = v; }
+
+    function verificarCategoria() { var sel = document.getElementById('sel-categoria'); var input = document.getElementById('input-categoria-outros'); input.style.display = sel.value === "Outros" ? "block" : "none"; if(sel.value !== "Outros") input.value = ""; }
+    function verificarLocacao() { var sel = document.getElementById('sel-locacao'); var input = document.getElementById('input-locacao-dia'); input.style.display = sel.value === "Dia" ? "block" : "none"; if(sel.value !== "Dia") input.value = ""; }
+    function toggleQtd(checkbox, idInput) { var input = document.getElementById(idInput); input.style.display = checkbox.checked ? "inline-block" : "none"; if(!checkbox.checked) input.value = ""; }
+
+    // --- LÓGICA DO SMART SELECT (ANAMNESE) ---
+    function fecharTodosDropdowns(e) { if(!e.target.closest('.smart-select-container')) document.querySelectorAll('.smart-dropdown').forEach(function(d) { d.classList.remove('open'); }); }
+    function toggleDropdownAnamnese(idPrefix) { document.querySelectorAll('.smart-dropdown').forEach(function(d) { if(d.id !== 'dd_' + idPrefix) d.classList.remove('open'); }); document.getElementById('dd_' + idPrefix).classList.toggle('open'); document.getElementById('search_' + idPrefix).focus(); }
+    
+    function filtrarAnamnese(idPrefix) {
+      var input = document.getElementById('search_' + idPrefix).value.toLowerCase();
+      var options = document.querySelectorAll('#dd_' + idPrefix + ' .smart-option');
+      options.forEach(function(opt) {
+        var cat = opt.getAttribute('data-cat'); var text = opt.getAttribute('data-text');
+        opt.style.display = (cat.indexOf(input) !== -1 || text.indexOf(input) !== -1) ? "flex" : "none";
+      });
+    }
+
+    function atualizarBadgeAnamnese(idPrefix, checkbox) {
+      var valor = checkbox.value;
+      if (!selecoesAnamnese[idPrefix]) selecoesAnamnese[idPrefix] = [];
+      if (checkbox.checked) { if(selecoesAnamnese[idPrefix].indexOf(valor) === -1) selecoesAnamnese[idPrefix].push(valor); } 
+      else { selecoesAnamnese[idPrefix] = selecoesAnamnese[idPrefix].filter(function(item) { return item !== valor; }); }
+      
+      var tagsHtml = selecoesAnamnese[idPrefix].map(function(item) {
+        return '<div class="smart-tag">' + sanitizar(item) + ' <span onclick="removerTagAnamnese(\'' + idPrefix + '\', this)">✕</span></div>';
+      }).join('');
+      document.getElementById('tags_' + idPrefix).innerHTML = tagsHtml;
+      document.getElementById('hidden_' + idPrefix).value = JSON.stringify(selecoesAnamnese[idPrefix]);
+    }
+
+    function removerTagAnamnese(idPrefix, spanElement) {
+      var tagDiv = spanElement.parentElement;
+      var valor = tagDiv.textContent.replace(' ✕', '').trim();
+      var checkboxes = document.querySelectorAll('#dd_' + idPrefix + ' input[type="checkbox"]');
+      checkboxes.forEach(function(cb) {
+        if (cb.value === valor) cb.checked = false;
+      });
+      selecoesAnamnese[idPrefix] = selecoesAnamnese[idPrefix].filter(function(item) { return item !== valor; });
+      var tagsHtml = selecoesAnamnese[idPrefix].map(function(item) {
+        return '<div class="smart-tag">' + sanitizar(item) + ' <span onclick="removerTagAnamnese(\'' + idPrefix + '\', this)">✕</span></div>';
+      }).join('');
+      document.getElementById('tags_' + idPrefix).innerHTML = tagsHtml;
+      document.getElementById('hidden_' + idPrefix).value = JSON.stringify(selecoesAnamnese[idPrefix]);
+    }
+
+    // --- UPLOAD E COMPRESSÃO DE FOTOS NO NAVEGADOR ---
+    function processarFotosAmbiente(idPrefix) {
+      var input = document.getElementById('files_' + idPrefix);
+      var preview = document.getElementById('preview_' + idPrefix);
+      var hiddenUrls = document.getElementById('urls_' + idPrefix);
+      var files = input.files;
+      
+      if(files.length === 0) return;
+      
+      var MAX_FOTOS = 20;
+      if(files.length > MAX_FOTOS) {
+        mostrarToast("Máximo de " + MAX_FOTOS + " fotos por ambiente.", "var(--danger)");
+        input.value = '';
+        return;
+      }
+
+      mostrarToast("Compactando e salvando fotos no Google Drive...", "var(--warning)");
+      var urlsAtuais = hiddenUrls.value ? JSON.parse(hiddenUrls.value) : [];
+
+      for(var i=0; i<files.length; i++) {
+        (function(index) {
+          uploadsPendentes++;
+          comprimirImagem(files[index]).then(function(base64) {
+            var imgId = 'img_' + idPrefix + '_' + Date.now() + '_' + index;
+            
+            preview.innerHTML += '<div id="wrap_' + imgId + '" class="foto-preview-box">' +
+              '<img src="' + base64 + '">' +
+              '<div class="foto-loader">Enviando...</div></div>';
+            
+            google.script.run
+            .withSuccessHandler(function(res) {
+              uploadsPendentes--;
+              var wrap = document.getElementById('wrap_' + imgId);
+              if(res.sucesso) {
+                urlsAtuais.push(res.url);
+                hiddenUrls.value = JSON.stringify(urlsAtuais);
+                wrap.innerHTML = '<img src="' + base64 + '"><div style="position:absolute; top:2px; right:2px; background:var(--success); border-radius:50%; width:15px; height:15px; display:flex; justify-content:center; align-items:center; font-size:10px; color:white;">✓</div>';
+                mostrarToast("Foto sincronizada!", "var(--success)");
+              } else {
+                wrap.innerHTML = '<img src="' + base64 + '"><div style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(255,0,0,0.8); display:flex; flex-direction:column; justify-content:center; align-items:center; color:white; font-size:9px; text-align:center; padding:2px;"><b>ERRO:</b> ' + sanitizar(res.msg) + '</div>';
+                mostrarToast("Erro ao salvar foto: " + res.msg, "var(--danger)");
+              }
+            })
+            .withFailureHandler(function(err) {
+              uploadsPendentes--;
+              var wrap = document.getElementById('wrap_' + imgId);
+              if(wrap) wrap.innerHTML = '<img src="' + base64 + '"><div style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(255,0,0,0.8); display:flex; justify-content:center; align-items:center; color:white; font-size:9px; text-align:center;">Falha de Servidor</div>';
+            })
+            .uploadImagemVistoria(base64, 'Vistoria_' + idPrefix + '_Foto_' + index + '.jpg');
+          });
+        })(i);
+      }
+    }
+
+    function comprimirImagem(file) {
+      return new Promise(function(resolve) {
+        var reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = function(event) {
+          var img = new Image();
+          img.src = event.target.result;
+          img.onload = function() {
+            var canvas = document.createElement('canvas');
+            var MAX_WIDTH = 1000;
+            if (img.width <= MAX_WIDTH) {
+              canvas.width = img.width;
+              canvas.height = img.height;
+            } else {
+              var scaleSize = MAX_WIDTH / img.width;
+              canvas.width = MAX_WIDTH;
+              canvas.height = img.height * scaleSize;
+            }
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.6));
+          };
+        };
+      });
+    }
+
+    // --- GERADOR DE CÔMODOS DINÂMICOS COM SISTEMA DE FOTOS ---
+    function gerarEtapasDinamicas() {
+      var container = document.getElementById('dynamic-steps-container');
+      var finalContainer = document.getElementById('final-steps-container');
+      container.innerHTML = ''; finalContainer.innerHTML = '';
+      selecoesAnamnese = {}; 
+      
+      var htmlDinamico = '';
+      var stepCounter = totalPassosFixosIniciais + 1;
+      
+      var inputs = document.querySelectorAll('.room-qty');
+      inputs.forEach(function(input) {
+        var qtd = parseInt(input.value) || 0;
+        var nomeQuarto = input.getAttribute('data-name');
+        
+        for(var i = 1; i <= qtd; i++) {
+          var titulo = qtd > 1 ? nomeQuarto + ' ' + i : nomeQuarto;
+          var idPrefix = 'amb_' + stepCounter; 
+          
+          var opcoesHTML = bancoAnamneseGlobal.map(function(item) {
+            return '<label class="smart-option" data-cat="' + sanitizar(item.categoria.toLowerCase()) + '" data-text="' + sanitizar(item.texto.toLowerCase()) + '"><input type="checkbox" value="' + sanitizar(item.texto) + '" onchange="atualizarBadgeAnamnese(\'' + idPrefix + '\', this)"><span class="smart-cat-badge">' + sanitizar(item.categoria) + '</span> ' + sanitizar(item.texto) + '</label>';
+          }).join('');
+          if(bancoAnamneseGlobal.length === 0) opcoesHTML = '<p style="padding:10px; color:var(--text-muted); font-size:12px;">Nenhuma cláusula cadastrada na aba ANAMINESE.</p>';
+
+          htmlDinamico += '<div class="wizard-step-pane" data-step="' + stepCounter + '">' +
+            '<h3>AVALIAÇÃO - ' + sanitizar(titulo) + '</h3>' +
+            '<input type="hidden" name="' + idPrefix + '_tipo_ambiente" value="' + sanitizar(titulo) + '">' +
+            '<div class="input-group file-input-wrapper" style="background:rgba(99, 102, 241, 0.05); padding:15px; border-radius:8px;">' +
+              '<label style="color:var(--primary); font-size:13px;">📸 Fotos do Ambiente (Obrigatório)</label>' +
+              '<input type="file" id="files_' + idPrefix + '" multiple accept="image/*" onchange="processarFotosAmbiente(\'' + idPrefix + '\')" required>' +
+              '<p style="font-size:10px; color:var(--text-muted); text-align:center;">Selecione várias fotos. O sistema comprimirá e enviará para o Google Drive.</p>' +
+              '<div id="preview_' + idPrefix + '" class="foto-preview-container"></div>' +
+              '<input type="hidden" name="' + idPrefix + '_fotos_urls" id="urls_' + idPrefix + '">' +
+            '</div>' +
+            '<div class="smart-select-container input-group">' +
+              '<label>Anamnese e Diagnóstico (Busque por categoria ou termo)</label>' +
+              '<div class="smart-tags-area" id="tags_' + idPrefix + '"></div>' +
+              '<input type="text" class="search-input" id="search_' + idPrefix + '" placeholder="🔍 Digite ex: \'Parede\', \'Áreas Sociais\' ou \'Infiltração\'..." onclick="toggleDropdownAnamnese(\'' + idPrefix + '\')" onkeyup="filtrarAnamnese(\'' + idPrefix + '\')">' +
+              '<div class="smart-dropdown" id="dd_' + idPrefix + '">' + opcoesHTML + '</div>' +
+              '<input type="hidden" name="' + idPrefix + '_anamnese" id="hidden_' + idPrefix + '">' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div class="input-group"><label>Piso</label><select name="' + idPrefix + '_piso" required><option value="Bom">Bom</option><option value="Regular">Regular</option><option value="Ruim">Ruim</option><option value="Excelente">Excelente</option><option value="N/A">Não se aplica</option></select></div>' +
+              '<div class="input-group"><label>Paredes / Pintura</label><select name="' + idPrefix + '_paredes" required><option value="Bom">Bom</option><option value="Regular">Regular</option><option value="Ruim">Ruim</option><option value="Excelente">Excelente</option><option value="N/A">Não se aplica</option></select></div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div class="input-group"><label>Teto / Forro</label><select name="' + idPrefix + '_teto" required><option value="Bom">Bom</option><option value="Regular">Regular</option><option value="Ruim">Ruim</option><option value="Excelente">Excelente</option><option value="N/A">Não se aplica</option></select></div>' +
+              '<div class="input-group"><label>Elétrica / Hidráulica</label><select name="' + idPrefix + '_infra" required><option value="Bom">Bom</option><option value="Regular">Regular</option><option value="Ruim">Ruim</option><option value="Excelente">Excelente</option><option value="N/A">Não se aplica</option></select></div>' +
+            '</div>' +
+            '<div class="input-group"><label>Esquadrias (Portas/Janelas)</label><select name="' + idPrefix + '_esquadrias" required><option value="Bom">Bom</option><option value="Regular">Regular</option><option value="Ruim">Ruim</option><option value="Excelente">Excelente</option><option value="N/A">Não se aplica</option></select></div>' +
+            '<div class="input-group"><label>Outras Observações</label><textarea name="' + idPrefix + '_obs" rows="2" placeholder="Descreva particularidades não mapeadas..."></textarea></div>' +
+          '</div>';
+          stepCounter++;
+        }
+      });
+      
+      container.innerHTML = htmlDinamico;
+      totalPassosDinamicos = stepCounter - totalPassosFixosIniciais - 1;
+
+      var startFinal = stepCounter;
+      finalContainer.innerHTML = '<div class="wizard-step-pane" data-step="' + startFinal + '">' +
+        '<h3>Considerações Finais</h3>' +
+        '<div class="input-group"><label>Parecer Técnico Geral do Vistoriador</label><textarea name="parecer_geral" rows="4" required></textarea></div>' +
+      '</div>' +
+      '<div class="wizard-step-pane" data-step="' + (startFinal + 1) + '">' +
+        '<h3>Validação de Integridade</h3>' +
+        '<p style="font-size:13px; color:var(--warning); margin-bottom:15px;">Ao clicar em Trancar, o sistema enviará a vistoria com todas as anamneses e fotos.</p>' +
+        '<div class="checkbox-item"><input type="checkbox" required> Declaro sob as penas da lei que as informações condizem com o real estado do imóvel.</div>' +
+      '</div>';
+      
+      totalPassos = totalPassosFixosIniciais + totalPassosDinamicos + totalPassosFinais;
+    }
+
+    // --- WIZARD NAVIGATION & VALIDAÇÃO HTML5 ---
+    function atualizarBarraProgresso() {
+      document.getElementById('txt-progresso-etapa').innerText = 'Etapa ' + passoAtual + ' de ' + totalPassos;
+      document.getElementById('wizard-progress-bar').style.width = ((passoAtual / totalPassos) * 100) + '%';
+    }
+
+    function navegarPasso(direcao) {
+      if (direcao === 1) {
+        var etapaAtiva = document.querySelector('.wizard-step-pane[data-step="' + passoAtual + '"]');
+        var camposObrigatorios = etapaAtiva.querySelectorAll('input[required], select[required], textarea[required]');
+        var tudoPreenchido = true;
+        for (var i = 0; i < camposObrigatorios.length; i++) {
+          if (!camposObrigatorios[i].checkValidity()) { camposObrigatorios[i].reportValidity(); tudoPreenchido = false; break; }
+        }
+        if (!tudoPreenchido) return; 
+      }
+
+      if(passoAtual === 5 && direcao === 1) gerarEtapasDinamicas();
+
+      document.querySelector('.wizard-step-pane[data-step="' + passoAtual + '"]').classList.remove('active');
+      passoAtual += direcao;
+      document.querySelector('.wizard-step-pane[data-step="' + passoAtual + '"]').classList.add('active');
+      
+      atualizarBarraProgresso();
+      document.getElementById('btn-wizard-prev').disabled = (passoAtual === 1);
+      if (passoAtual === totalPassos) {
+        document.getElementById('btn-wizard-next').style.display = 'none';
+        document.getElementById('btn-wizard-submit').style.display = 'block';
+      } else {
+        document.getElementById('btn-wizard-next').style.display = 'block';
+        document.getElementById('btn-wizard-submit').style.display = 'none';
+      }
+    }
+
+    // --- ENVIAR PARA A PLANILHA ---
+    function enviarLaudoFinal() {
+      if (uploadsPendentes > 0) {
+        mostrarToast("Aguarde o envio de todas as fotos terminar!", "var(--danger)");
+        return;
+      }
+
+      var etapaAtiva = document.querySelector('.wizard-step-pane[data-step="' + passoAtual + '"]');
+      var camposObrigatorios = etapaAtiva.querySelectorAll('input[required]');
+      for (var i = 0; i < camposObrigatorios.length; i++) {
+        if (!camposObrigatorios[i].checkValidity()) { camposObrigatorios[i].reportValidity(); return; }
+      }
+
+      var form = document.getElementById('form-vistoria-completo');
+      var formData = new FormData(form);
+      var laudoMap = {};
+      formData.forEach(function(value, key) { laudoMap[key] = value; });
+
+      mostrarToast("Salvando Vistoria e Arquivando JSON...", "var(--warning)");
+      document.getElementById('btn-wizard-submit').disabled = true;
+      
+      google.script.run.withSuccessHandler(function(res) {
+        if(res.sucesso) {
+          mostrarToast(res.msg, "var(--success)");
+          document.getElementById('form-vistoria-completo').style.display = 'none';
+          document.getElementById('wizard-tela-final').style.display = 'block';
+          carregarMeusLaudosDashboard();
+        } else {
+          mostrarToast(res.msg, "var(--danger)");
+        }
+        document.getElementById('btn-wizard-submit').disabled = false;
+      }).salvarLaudoVistoria(laudoMap);
+    }
+
+    function resetarFormularioVistoria() {
+      document.getElementById('form-vistoria-completo').reset();
+      document.getElementById('etapa1_numeroLaudo').value = Math.floor(10000000 + Math.random() * 90000000);
+      document.getElementById('form-vistoria-completo').style.display = 'block';
+      document.getElementById('wizard-tela-final').style.display = 'none';
+      document.querySelectorAll('.wizard-step-pane').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById('dynamic-steps-container').innerHTML = '';
+      document.getElementById('final-steps-container').innerHTML = '';
+      passoAtual = 1;
+      totalPassos = totalPassosFixosIniciais + totalPassosFinais; 
+      document.querySelector('.wizard-step-pane[data-step="1"]').classList.add('active');
+      atualizarBarraProgresso();
+      document.getElementById('btn-wizard-prev').disabled = true;
+      document.getElementById('btn-wizard-next').style.display = 'block';
+      document.getElementById('btn-wizard-submit').style.display = 'none';
+    }
+
+    // --- ROOT ADMIN CONFIGS & OUTROS ---
+    function navegarDashboard(idView, btn, titulo) {
+      if(idView === 'dash-inicio') carregarMeusLaudosDashboard();
+      document.querySelectorAll('.dash-view').forEach(function(el) { el.classList.remove('active'); });
+      document.querySelectorAll('.nav-btn').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById(idView).classList.add('active');
+      if(btn) btn.classList.add('active');
+      document.getElementById('titulo-pagina').innerText = titulo;
+    }
+    function trocarFormulario(id) { document.getElementById('view-login').style.display = 'none'; document.getElementById('view-registro').style.display = 'none'; document.getElementById(id).style.display = 'block'; }
+    function sairSistema() { document.getElementById('route-dashboard').classList.remove('active'); document.getElementById('route-auth').classList.add('active'); document.getElementById('log-user').value = ''; document.getElementById('log-pass').value = ''; }
+    
+    function tentarAbrirConfiguracoes(btn) {
+      var chave = prompt("Acesso Administrativo. Insira a Chave Mestra:");
+      if (chave === null) return;
+      if (!chave) { mostrarToast("Chave não informada.", "var(--danger)"); return; }
+      
+      google.script.run.withSuccessHandler(function(res) {
+        if (res.sucesso) {
+          navegarDashboard('dash-configs', btn, "Painel de Configurações Root");
+          carregarControlesDeMembros();
+        } else {
+          mostrarToast("Chave mestra incorreta.", "var(--danger)");
+        }
+      }).validarChaveMestra(chave);
+    }
+    
+    function salvarConfigs() {
+      var n = document.getElementById('cfg-nome').value.trim();
+      var l = document.getElementById('cfg-logo').value.trim();
+      var m = document.getElementById('cfg-manutencao').value === "TRUE";
+      var site = document.getElementById('cfg-site').value.trim();
+      var end = document.getElementById('cfg-endereco').value.trim();
+      var corr = document.getElementById('cfg-corretor').value.trim();
+      var creci = document.getElementById('cfg-creci').value.trim();
+      google.script.run.withSuccessHandler(function(res) { mostrarToast(res.msg, res.sucesso ? "var(--success)" : "var(--danger)"); if(res.sucesso) atualizarConfiguracoesSaaS(); }).salvarConfiguracoesGlobais(n, l, m, site, end, corr, creci);
+    }
+
+    function carregarControlesDeMembros() {
+      document.getElementById('wrapper-usuarios').innerHTML = "<p style='color: var(--text-muted)'>Lendo base de dados...</p>";
+      google.script.run.withSuccessHandler(function(res) {
+        if(res.sucesso) {
+          var html = "";
+          res.dados.forEach(function(u) {
+            html += '<div class="user-card"><div><strong>' + sanitizar(u.nome) + ' (@' + sanitizar(u.usuario) + ')</strong><br><span style="font-size:12px; color:var(--text-muted);">' + sanitizar(u.email) + ' | Situação: <b>' + sanitizar(u.status) + '</b></span></div><div style="display:flex; gap:8px;"><select id="p-' + u.linha + '" style="background:var(--input-bg); color:white; padding:5px; border-radius:6px; border:1px solid var(--border-color);"><option value="Suporte Técnico"' + (u.perfil === 'Suporte Técnico' ? ' selected' : '') + '>Suporte Técnico</option><option value="Desenvolvedor"' + (u.perfil === 'Desenvolvedor' ? ' selected' : '') + '>Desenvolvedor</option></select><select id="s-' + u.linha + '" style="background:var(--input-bg); color:white; padding:5px; border-radius:6px; border:1px solid var(--border-color);"><option value="Pendente"' + (u.status === 'Pendente' ? ' selected' : '') + '>Pendente</option><option value="Aprovado"' + (u.status === 'Aprovado' ? ' selected' : '') + '>Aprovado</option><option value="Bloqueado"' + (u.status === 'Bloqueado' ? ' selected' : '') + '>Bloqueado</option></select><button class="btn" style="padding:5px 10px; font-size:12px; width:auto;" onclick="salvarMembro(' + u.linha + ')">Ok</button></div></div>';
+          });
+          document.getElementById('wrapper-usuarios').innerHTML = html || "<p>Nenhum membro registrado.</p>";
+        }
+      }).getTodosUsuarios();
+    }
+    
+    function salvarMembro(l) {
+      var perf = document.getElementById('p-' + l).value;
+      var stat = document.getElementById('s-' + l).value;
+      google.script.run.withSuccessHandler(function(res) { mostrarToast(res.msg, res.sucesso ? "var(--success)" : "var(--danger)"); if(res.sucesso) carregarControlesDeMembros(); }).alterarMembroCompleto(l, perf, stat);
+    }
+
+    async function criptografarSenha(senha) { var msgBuffer = new TextEncoder().encode(senha); var hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer); var hashArray = Array.from(new Uint8Array(hashBuffer)); return hashArray.map(function(b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+    function mostrarToast(m, c) { var t = document.getElementById('toast'); t.innerText = m; t.style.borderLeftColor = c; t.classList.add('show'); setTimeout(function() { t.classList.remove('show'); }, 4000); }
+    
+    async function finalizarCadastro() {
+      var btn = document.getElementById('btn-reg');
+      var nome = document.getElementById('reg-nome').value.trim();
+      var email = document.getElementById('reg-email').value.trim();
+      var usuario = document.getElementById('reg-user').value.trim();
+      var senha = document.getElementById('reg-pass').value;
+      var senhaConfirm = document.getElementById('reg-pass-confirm').value;
+      var nascimento = document.getElementById('reg-nascimento').value || '';
+      var contato = document.getElementById('reg-contato').value.trim() || '';
+
+      if (!nome || !email || !usuario || !senha) {
+        mostrarToast("Preencha todos os campos obrigatórios.", "var(--danger)");
+        return;
+      }
+      if (usuario.length < 3) {
+        mostrarToast("Usuário deve ter pelo menos 3 caracteres.", "var(--danger)");
+        return;
+      }
+      if (senha.length < 6) {
+        mostrarToast("Senha deve ter pelo menos 6 caracteres.", "var(--danger)");
+        return;
+      }
+      if (senha !== senhaConfirm) {
+        mostrarToast("As senhas não conferem.", "var(--danger)");
+        return;
+      }
+
+      var dados = { nome: nome, email: email, usuario: usuario, senhaHash: await criptografarSenha(senha), nascimento: nascimento, contato: contato };
+      btn.disabled = true; btn.innerText = "Processando...";
+      google.script.run.withSuccessHandler(function(res) { mostrarToast(res.msg, res.sucesso ? "var(--success)" : "var(--danger)"); if(res.sucesso) trocarFormulario('view-login'); btn.disabled = false; btn.innerText = "Enviar para Análise"; }).registrarUsuario(dados);
+    }
+    
+    async function fazerLogin() {
+      var u = document.getElementById('log-user').value.trim();
+      var p = document.getElementById('log-pass').value;
+      if(!u || !p) return mostrarToast("Preencha as credenciais.","var(--warning)");
+      var btn = document.getElementById('btn-login'); btn.disabled = true; btn.innerText = "Lendo Hash de Segurança...";
+      var hash = await criptografarSenha(p);
+      google.script.run.withSuccessHandler(function(res) {
+        if(res.sucesso) {
+          mostrarToast(res.msg, "var(--success)");
+          document.getElementById('user-display').innerText = res.nome + ' | Perfil: ' + res.perfil;
+          document.getElementById('route-auth').classList.remove('active');
+          document.getElementById('route-dashboard').classList.add('active');
+        } else { mostrarToast(res.msg, "var(--danger)"); }
+        btn.disabled = false; btn.innerText = "Acessar Sistema";
+      }).validarLogin(u, hash);
+    }
+  </script>
+</body>
+</html>
