@@ -288,7 +288,10 @@ function getTodosUsuarios() {
 }
 
 function alterarMembroCompleto(l,p,s) {
+  if (l <= 1) return { sucesso: false, msg: 'Linha invalida.' };
   const sheet = obterAba('USUARIOS');
+  const lastRow = sheet.getLastRow();
+  if (l > lastRow) return { sucesso: false, msg: 'Linha fora do intervalo.' };
   sheet.getRange(l,7).setValue(p); sheet.getRange(l,8).setValue(s);
   return { sucesso: true, msg: 'Atualizado!' };
 }

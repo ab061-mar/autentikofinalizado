@@ -351,6 +351,22 @@
     let uploadsPendentes = 0;
     let modoEdicaoAtivo = false;
 
+    // --- UTILIDADE: ESCAPE HTML PARA PREVENIR XSS ---
+    function escHtml(str) {
+      if (str == null) return '';
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function escAttr(str) {
+      return escHtml(str).replace(/\\/g,'&#92;');
+    }
+
+    // --- UTILIDADE: SHA-256 HASH ---
+    async function sha256(message) {
+      const msgBuffer = new TextEncoder().encode(message);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     window.onload = function() {
       atualizarConfiguracoesSaaS();
       carregarBancoAnamnese(); 
@@ -397,17 +413,18 @@
         const urlApp = "<?= ScriptApp.getService().getUrl() ?>";
         let html = "";
         res.dados.forEach(laudo => {
+          const safeId = escAttr(laudo.id);
           html += `
-            <div class="laudo-card" ondblclick="abrirResumoLaudo('${laudo.id}')">
+            <div class="laudo-card" ondblclick="abrirResumoLaudo('${safeId}')">
               <div class="laudo-info">
-                <h4>Vistoria: ${laudo.id}</h4>
-                <p><b>Data:</b> ${laudo.dataVistoria}</p>
-                <p><b>Proprietario:</b> ${laudo.proprietario} | <b>Locatario:</b> ${laudo.locatario}</p>
-                <p><b>Endereco:</b> ${laudo.endereco}</p>
+                <h4>Vistoria: ${escHtml(laudo.id)}</h4>
+                <p><b>Data:</b> ${escHtml(laudo.dataVistoria)}</p>
+                <p><b>Proprietario:</b> ${escHtml(laudo.proprietario)} | <b>Locatario:</b> ${escHtml(laudo.locatario)}</p>
+                <p><b>Endereco:</b> ${escHtml(laudo.endereco)}</p>
               </div>
               <div style="display: flex; gap: 8px; align-items: center;">
-                <button class="btn" style="width:auto; padding:8px 15px; font-size:12px; background:#475569;" onclick="event.stopPropagation(); editarLaudo('${laudo.id}')">Editar</button>
-                <a href="${urlApp}?imprimir=${laudo.id}" target="_blank" style="text-decoration: none;" onclick="event.stopPropagation();">
+                <button class="btn" style="width:auto; padding:8px 15px; font-size:12px; background:#475569;" onclick="event.stopPropagation(); editarLaudo('${safeId}')">Editar</button>
+                <a href="${urlApp}?imprimir=${encodeURIComponent(laudo.id)}" target="_blank" style="text-decoration: none;" onclick="event.stopPropagation();">
                   <button class="btn" style="width:auto; padding:8px 15px; font-size:12px;">Emitir</button>
                 </a>
               </div>
@@ -431,12 +448,12 @@
               <h3 style="color:var(--primary); margin:0;">Resumo da Vistoria #${idLaudo}</h3>
               <span onclick="fecharModalResumo()" style="cursor:pointer; font-weight:bold; font-size:18px;">X</span>
             </div>
-            <p><b>Vistoriador:</b> ${p.etapa1_vistoriador || 'N/A'}</p>
-            <p><b>Proprietario:</b> ${p.etapa1_proprietario || 'N/A'}</p>
-            <p><b>Locatario:</b> ${p.etapa1_locatario || 'N/A'}</p>
-            <p><b>Endereco:</b> ${p.etapa2_rua || ''}, N ${p.etapa2_numero || ''} - ${p.etapa2_bairro || ''}</p>
-            <p><b>Tipo:</b> ${p.etapa3_tipo || 'Entrada'} | <b>Estado Geral:</b> ${p.etapa3_estado || 'Bom'}</p>
-            <p style="margin-top:10px; border-top:1px dashed var(--border-color); padding-top:10px;"><b>Parecer Tecnico Geral:</b><br>${p.parecer_geral || 'Nenhum parecer cadastrado.'}</p>
+            <p><b>Vistoriador:</b> ${escHtml(p.etapa1_vistoriador || 'N/A')}</p>
+            <p><b>Proprietario:</b> ${escHtml(p.etapa1_proprietario || 'N/A')}</p>
+            <p><b>Locatario:</b> ${escHtml(p.etapa1_locatario || 'N/A')}</p>
+            <p><b>Endereco:</b> ${escHtml(p.etapa2_rua || '')}, N ${escHtml(p.etapa2_numero || '')} - ${escHtml(p.etapa2_bairro || '')}</p>
+            <p><b>Tipo:</b> ${escHtml(p.etapa3_tipo || 'Entrada')} | <b>Estado Geral:</b> ${escHtml(p.etapa3_estado || 'Bom')}</p>
+            <p style="margin-top:10px; border-top:1px dashed var(--border-color); padding-top:10px;"><b>Parecer Tecnico Geral:</b><br>${escHtml(p.parecer_geral || 'Nenhum parecer cadastrado.')}</p>
             <button class="btn" style="margin-top:20px; padding:10px;" onclick="fecharModalResumo()">Fechar</button>
           `;
           document.getElementById('modal-resumo-overlay').style.display = 'flex';
@@ -474,6 +491,7 @@
           verificarCategoria();
           verificarLocacao();
           reconstruirAmbientesEdicao(p);
+          modoEdicaoAtivo = true;
 
           navegarDashboard('dash-vistoria-wizard', document.querySelectorAll('.nav-btn')[1], 'Modificar Laudo Tecnico');
         }
@@ -537,16 +555,18 @@
     function gerarHtmlEtapaAmbiente(stepNum, idPrefix, titulo, previewsHTML, urlsJSON, anamneseJSON, arrAnamnese, obsText) {
       let opcoesHTML = bancoAnamneseGlobal.map(item => {
         let checked = arrAnamnese.includes(item.texto) ? 'checked' : '';
-        return `<label class="smart-option" data-cat="${item.categoria.toLowerCase()}" data-text="${item.texto.toLowerCase()}"><input type="checkbox" value="${item.texto}" ${checked} onchange="atualizarBadgeAnamnese('${idPrefix}', this)"><span class="smart-cat-badge">${item.categoria}</span> ${item.texto}</label>`;
+        return `<label class="smart-option" data-cat="${escAttr(item.categoria.toLowerCase())}" data-text="${escAttr(item.texto.toLowerCase())}"><input type="checkbox" value="${escAttr(item.texto)}" ${checked} onchange="atualizarBadgeAnamnese('${idPrefix}', this)"><span class="smart-cat-badge">${escHtml(item.categoria)}</span> ${escHtml(item.texto)}</label>`;
       }).join('');
 
-      let tagsHTML = arrAnamnese.map(item => `<div class="smart-tag">${item} <span onclick="removerTagAnamnese('${idPrefix}', '${item}')">X</span></div>`).join('');
+      let tagsHTML = arrAnamnese.map(item => `<div class="smart-tag">${escHtml(item)} <span onclick="removerTagAnamnese('${idPrefix}', '${escAttr(item)}')">X</span></div>`).join('');
 
+      const safeTitulo = escHtml(titulo);
+      const safeTituloAttr = escAttr(titulo);
       return `
         <div class="wizard-step-pane" data-step="${stepNum}" id="step_${idPrefix}">
           <button type="button" class="btn-delete-step" onclick="deletarEtapa('${idPrefix}', ${stepNum})">Apagar Etapa</button>
-          <h3>AVALIACAO - ${titulo}</h3>
-          <input type="hidden" name="${idPrefix}_tipo_ambiente" value="${titulo}">
+          <h3>AVALIACAO - ${safeTitulo}</h3>
+          <input type="hidden" name="${idPrefix}_tipo_ambiente" value="${safeTituloAttr}">
           <div class="input-group file-input-wrapper" style="background:var(--primary-light); padding:15px; border-radius:8px;">
             <label style="color:var(--primary); font-size:13px;">Fotos do Ambiente</label>
             <input type="file" id="files_${idPrefix}" multiple accept="image/*" onchange="processarFotosAmbiente('${idPrefix}')">
@@ -643,7 +663,7 @@
       if (!selecoesAnamnese[idPrefix]) selecoesAnamnese[idPrefix] = [];
       if (checkbox.checked) { if(!selecoesAnamnese[idPrefix].includes(valor)) selecoesAnamnese[idPrefix].push(valor); } 
       else { selecoesAnamnese[idPrefix] = selecoesAnamnese[idPrefix].filter(item => item !== valor); }
-      document.getElementById(`tags_${idPrefix}`).innerHTML = selecoesAnamnese[idPrefix].map(item => `<div class="smart-tag">${item} <span onclick="removerTagAnamnese('${idPrefix}', '${item}')">X</span></div>`).join('');
+      document.getElementById(`tags_${idPrefix}`).innerHTML = selecoesAnamnese[idPrefix].map(item => `<div class="smart-tag">${escHtml(item)} <span onclick="removerTagAnamnese('${idPrefix}', '${escAttr(item)}')">X</span></div>`).join('');
       document.getElementById(`hidden_${idPrefix}`).value = JSON.stringify(selecoesAnamnese[idPrefix]);
     }
 
@@ -656,7 +676,6 @@
     // --- PROCESSAMENTO DE FOTOS COM BOTAO DELETAR ---
     async function processarFotosAmbiente(idPrefix) {
       const input = document.getElementById(`files_${idPrefix}`);
-      const preview = document.getElementById(`preview_${idPrefix}`);
       const hiddenUrls = document.getElementById(`urls_${idPrefix}`);
       if(input.files.length === 0) return;
       
@@ -667,15 +686,18 @@
          uploadsPendentes++;
          let base64 = await comprimirImagem(input.files[i]);
          let imgId = `img_${idPrefix}_${Date.now()}_${i}`;
-         preview.innerHTML += `<div id="wrap_${imgId}" class="foto-preview-box"><img src="${base64}"><div class="foto-loader">Enviando...</div></div>`;
+         const wrapper = document.createElement('div');
+         wrapper.id = `wrap_${imgId}`;
+         wrapper.className = 'foto-preview-box';
+         wrapper.innerHTML = `<img src="${base64}"><div class="foto-loader">Enviando...</div>`;
+         document.getElementById(`preview_${idPrefix}`).appendChild(wrapper);
          
          google.script.run.withSuccessHandler(res => {
             uploadsPendentes--;
             if(res.sucesso) {
               urlsAtuais.push(res.url);
               hiddenUrls.value = JSON.stringify(urlsAtuais);
-              const idx = urlsAtuais.length - 1;
-              document.getElementById(`wrap_${imgId}`).innerHTML = `<img src="${base64}"><button type="button" class="foto-delete-btn" onclick="deletarFoto('${idPrefix}', ${idx})">X</button>`;
+              atualizarPreviewFotos(idPrefix, urlsAtuais);
             }
          }).uploadImagemVistoria(base64, `Vistoria_${idPrefix}_Foto_${i}.jpg`);
       }
@@ -831,11 +853,24 @@
     function sairSistema() { document.getElementById('route-dashboard').classList.remove('active'); document.getElementById('route-auth').classList.add('active'); sessionStorage.removeItem('usuarioAtual'); NavCache.clear(); }
     function tentarAbrirConfiguracoes(btn) { if (prompt("Inserir Chave Mestra:") === "admin123") navegarDashboard('dash-configs', btn, "Configuracoes Root"); }
     function mostrarToast(m, c) { const t = document.getElementById('toast'); t.innerText = m; t.style.borderLeftColor = c; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 4000); }
-    function fazerLogin() { 
-      sessionStorage.setItem('usuarioAtual', document.getElementById('log-user').value || 'admin');
-      document.getElementById('user-display').innerText = document.getElementById('log-user').value || 'Mestre';
-      document.getElementById('route-auth').classList.remove('active'); document.getElementById('route-dashboard').classList.add('active');
-      carregarMeusLaudosDashboard();
+    async function fazerLogin() {
+      const usuario = document.getElementById('log-user').value;
+      const senha = document.getElementById('log-pass').value;
+      if (!usuario || !senha) return mostrarToast('Preencha usuario e senha!', 'var(--danger)');
+      const senhaHash = await sha256(senha);
+      mostrarToast('Autenticando...', 'var(--warning)');
+      google.script.run.withSuccessHandler(function(res) {
+        if (res.sucesso) {
+          sessionStorage.setItem('usuarioAtual', res.nome || usuario);
+          sessionStorage.setItem('perfilAtual', res.perfil || '');
+          document.getElementById('user-display').innerText = res.nome || usuario;
+          document.getElementById('route-auth').classList.remove('active');
+          document.getElementById('route-dashboard').classList.add('active');
+          carregarMeusLaudosDashboard();
+        } else {
+          mostrarToast('Credenciais invalidas ou conta pendente!', 'var(--danger)');
+        }
+      }).validarLogin(usuario, senhaHash);
     }
     function salvarConfigs() {
       const n = document.getElementById('cfg-nome').value;
@@ -853,7 +888,9 @@
       const usuario = document.getElementById('reg-user').value;
       const senha = document.getElementById('reg-pass').value;
       if(!nome || !email || !usuario || !senha) return mostrarToast('Preencha todos os campos!', 'var(--danger)');
-      google.script.run.withSuccessHandler(res => { if(res.sucesso) { mostrarToast(res.msg, 'var(--success)'); trocarFormulario('view-login'); } }).registrarUsuario({nome, email, usuario, senhaHash: senha});
+      sha256(senha).then(hash => {
+        google.script.run.withSuccessHandler(res => { if(res.sucesso) { mostrarToast(res.msg, 'var(--success)'); trocarFormulario('view-login'); } }).registrarUsuario({nome, email, usuario, senhaHash: hash});
+      });
     }
   </script>
 </body>
