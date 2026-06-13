@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Laudo Tecnico de Vistoria - Palmer Imoveis</title>
+    <style>
+        /* =======================================
+           CONFIGURACOES DE IMPRESSAO (A4)
+           ======================================= */
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+        
+        * { box-sizing: border-box; font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        body { margin: 0; padding: 0; color: #1e293b; font-size: 9.5pt; line-height: 1.5; background: #fff; }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; background: transparent; }
+            .ambiente-box { page-break-inside: avoid; }
+            .signature-section { page-break-inside: avoid; }
+        }
+
+        /* =======================================
+           CABECALHO AJUSTADO PARA A LOGO
+           ======================================= */
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #1565c0; padding-bottom: 15px; margin-bottom: 20px; }
+        .header-logo { width: 50%; display: flex; align-items: center; }
+        .header-logo img { 
+            max-width: 350px; 
+            max-height: 110px; 
+            object-fit: contain; 
+            object-position: left; 
+        }
+        .header-info { width: 50%; text-align: right; }
+        .header-info h1 { margin: 0; font-size: 18pt; color: #1565c0; text-transform: uppercase; font-weight: 800; letter-spacing: -0.5px; }
+        .header-info p { margin: 4px 0 0 0; font-size: 9.5pt; color: #475569; }
+        .badge-tipo { display: inline-block; background-color: #1565c0; color: white; padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 9pt; text-transform: uppercase; margin-bottom: 5px; }
+
+        /* =======================================
+           TITULOS E SECOES
+           ======================================= */
+        .section-title { 
+            font-size: 11pt; color: #ffffff; background-color: #1565c0; 
+            padding: 6px 12px; margin: 25px 0 12px 0; border-left: 5px solid #0d47a1;
+            text-transform: uppercase; font-weight: bold; border-radius: 2px;
+        }
+        .sub-title { font-size: 10.5pt; color: #1565c0; margin: 20px 0 8px 0; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; font-weight: 700; text-transform: uppercase; }
+
+        /* =======================================
+           TABELAS DE DADOS
+           ======================================= */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; border: 1px solid #cbd5e1; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; font-size: 9pt; }
+        th { background-color: #e3f2fd; color: #1565c0; width: 20%; font-weight: 700; text-transform: uppercase; font-size: 8.5pt; }
+        td { color: #0f172a; }
+        tr:nth-child(even) td { background-color: #f8fafc; }
+
+        /* =======================================
+           RELATORIO DE AMBIENTES E FOTOS
+           Fotos: 3,26cm altura x 4,8cm largura
+           ======================================= */
+        .ambiente-box { margin-bottom: 25px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; background: #ffffff; }
+        
+        .galeria-container { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+        .galeria-item { 
+            width: 4.8cm;
+            height: auto;
+            border: 1px solid #cbd5e1; border-radius: 4px; 
+            background-color: #fff; page-break-inside: avoid; overflow: hidden;
+        }
+        .galeria-img-box { 
+            width: 4.8cm; 
+            height: 3.26cm; 
+            background-color: #f1f5f9; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            border-bottom: 1px solid #cbd5e1;
+            overflow: hidden;
+        }
+        .galeria-img-box img { 
+            width: 4.8cm; 
+            height: 3.26cm; 
+            object-fit: cover; 
+            display: block; 
+        }
+        .galeria-legenda { padding: 6px 8px; font-size: 7.5pt; color: #334155; text-align: center; }
+        
+        .numero-foto { font-weight: 800; color: #1565c0; font-size: 8pt; background: #e3f2fd; padding: 2px 5px; border-radius: 3px; }
+        .tag-anamnese { color: #b91c1c; font-weight: 700; font-size: 7pt; display: block; margin-top: 4px; border-top: 1px dashed #cbd5e1; padding-top: 4px; }
+
+        /* =======================================
+           ASSINATURAS E TERMOS
+           ======================================= */
+        .termo-box { border: 1px solid #cbd5e1; padding: 15px; font-size: 9pt; text-align: justify; margin-bottom: 20px; background-color: #f8fafc; border-radius: 6px; line-height: 1.6; }
+        
+        .signature-section { margin-top: 25px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; page-break-inside: avoid; }
+        .signature-header { background: #e3f2fd; text-align: center; font-weight: bold; font-size: 10pt; color: #1565c0; padding: 8px; border-bottom: 1px solid #cbd5e1; text-transform: uppercase; }
+        
+        .signature-table { width: 100%; table-layout: fixed; border-collapse: collapse; border: none; margin: 0; background: #fff; }
+        .signature-table td { border: none; text-align: center; padding: 40px 10px 15px 10px; vertical-align: bottom; }
+        
+        .sign-line { border-top: 1px solid #0f172a; margin: 0 auto 8px auto; width: 90%; }
+        .sign-name { font-weight: bold; font-size: 8.5pt; text-transform: uppercase; color: #0f172a; word-wrap: break-word; min-height: 15px; }
+        .sign-role { font-size: 7.5pt; color: #64748b; text-transform: uppercase; }
+
+        /* =======================================
+           RODAPE
+           ======================================= */
+        .footer { text-align: center; font-size: 8pt; color: #64748b; border-top: 2px solid #1565c0; padding-top: 12px; margin-top: 40px; }
+        .audit-hash { font-family: monospace; font-size: 7.5pt; color: #94a3b8; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="no-print" style="text-align: right; margin-bottom: 20px; padding: 10px; background: #e3f2fd; border: 1px solid #90caf9; border-radius: 8px;">
+        <button onclick="window.print()" style="background: #1565c0; color: white; padding: 12px 25px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; box-shadow: 0 4px 6px rgba(21,101,192,0.2);">
+            Imprimir ou Salvar PDF
+        </button>
+    </div>
+
+    <div class="header">
+        <div class="header-logo">
+            <img src="<?= logoGlobal ?>" alt="Logo Imobiliaria">
+        </div>
+        <div class="header-info">
+            <span class="badge-tipo">Vistoria de <?= dados.etapa3_tipo ?></span>
+            <h1>Laudo Tecnico</h1>
+            <p><strong>Registro / N do Laudo:</strong> <span style="color:#b91c1c; font-weight:bold;"><?= dados.etapa1_numeroLaudo ?></span></p>
+            <p><strong>Data da Emissao:</strong> <?= dados.etapa1_data ?></p>
+            <p>SaaS Autentiko</p>
+        </div>
+    </div>
+
+    <div class="section-title">1. Qualificacao das Partes e Objeto da Locacao</div>
+    <table>
+        <tr>
+            <th>Locador(a) / Proprietario(a)</th>
+            <td style="width: 30%; font-weight: bold;"><?= dados.etapa1_proprietario ?></td>
+            <th>Vistoriador(a) Tecnico</th>
+            <td style="width: 30%;"><?= dados.etapa1_vistoriador ?></td>
+        </tr>
+        <tr>
+            <th>Locatario(a) Principal</th>
+            <td style="font-weight: bold;"><?= dados.etapa1_locatario ?></td>
+            <th>Estado Geral Inicial</th>
+            <td style="font-weight: bold; color: #1565c0;"><?= dados.etapa3_estado ?></td>
+        </tr>
+        <tr>
+            <th>Categoria do Imovel</th>
+            <td><?= dados.etapa3_categoria ?></td>
+            <th>Modalidade / Prazo</th>
+            <td><?= dados.etapa3_locacao ?></td>
+        </tr>
+        <tr>
+            <th>Endereco do Imovel</th>
+            <td colspan="3"><?= dados.etapa2_rua ?>, N <?= dados.etapa2_numero ?><?= dados.etapa2_referencia ? ' - ' + dados.etapa2_referencia : '' ?> - Bairro <?= dados.etapa2_bairro ?>, <?= dados.etapa2_cidade ?> - CEP: <?= dados.etapa2_cep ?></td>
+        </tr>
+    </table>
+
+    <div class="section-title">2. Quadro de Itens Entregues e Infraestrutura Basica</div>
+    <table>
+        <tr>
+            <th style="width: 15%;">Chaves</th>
+            <td style="width: 10%; text-align: center; font-weight: bold;"><?= dados.qtd_chaves || '0' ?></td>
+            
+            <th style="width: 15%;">Ct. Portao</th>
+            <td style="width: 10%; text-align: center; font-weight: bold;"><?= dados.qtd_portao || '0' ?></td>
+            
+            <th style="width: 15%;">Ct. Ar Cond.</th>
+            <td style="width: 10%; text-align: center; font-weight: bold;"><?= dados.qtd_ar || '0' ?></td>
+            
+            <th style="width: 15%;">Ct. Alarme</th>
+            <td style="width: 10%; text-align: center; font-weight: bold;"><?= dados.qtd_alarme || '0' ?></td>
+        </tr>
+        <tr>
+            <th>N Medidor (Energia)</th>
+            <td colspan="3"><?= dados.etapa4_medidor || 'Nao Informado' ?> (<?= dados.etapa4_forma_energia || 'Convencional' ?>)</td>
+            <th>Servicos Inclusos</th>
+            <td colspan="3">Energia: <b><?= dados.etapa4_energia ?></b> | Agua: <b><?= dados.etapa4_agua || 'Nao' ?></b></td>
+        </tr>
+    </table>
+
+    <div class="section-title">3. Relatorio Analitico por Ambiente</div>
+    <p style="font-size: 8.5pt; color: #64748b; margin-top: 0; margin-bottom: 15px;">
+        <em>A avaliacao abaixo descreve o estado de conservacao aparente dos materiais e revestimentos. As fotografias compoem parte integrante deste laudo como evidencia documental.</em>
+    </p>
+
+    <? for (var i = 0; i < ambientes.length; i++) { ?>
+        <div class="ambiente-box">
+            <h3 class="sub-title">Ambiente <?= i + 1 ?>: <?= ambientes[i].nome ?></h3>
+            
+            <table style="margin-bottom: 10px;">
+                <tr>
+                    <th style="width:12%">Piso/Rodape</th><td style="width:21%"><?= ambientes[i].piso ?></td>
+                    <th style="width:12%">Paredes/Pintura</th><td style="width:21%"><?= ambientes[i].paredes ?></td>
+                    <th style="width:12%">Teto/Forro</th><td style="width:21%"><?= ambientes[i].teto ?></td>
+                </tr>
+                <tr>
+                    <th>Esquadrias</th><td><?= ambientes[i].esquadrias ?></td>
+                    <th>Infra (Elet/Hidr)</th><td><?= ambientes[i].infra ?></td>
+                    <th>Anotacoes Extras</th><td style="color:#b91c1c; font-weight:600; font-size:8pt;"><?= ambientes[i].obs || 'Sem observacoes' ?></td>
+                </tr>
+            </table>
+
+            <div class="galeria-container">
+                <? for (var j = 0; j < ambientes[i].fotos.length; j++) { ?>
+                    <div class="galeria-item">
+                        <div class="galeria-img-box">
+                            <img src="<?= ambientes[i].fotos[j] ?>" alt="Foto <?= j+1 ?> do ambiente <?= ambientes[i].nome ?>" onerror="this.onerror=null; this.src='https://placehold.co/181x123/e3f2fd/1565c0?text=Imagem+Nao+Sincronizada';">
+                        </div>
+                        <div class="galeria-legenda">
+                            <span class="numero-foto">IMG <?= i + 1 ?>.<?= j + 1 ?></span> 
+                            <?= ambientes[i].nome ?>
+                            
+                            <? if(ambientes[i].tags && ambientes[i].tags.length > 0) { ?>
+                                <span class="tag-anamnese">Diagnostico: <?= ambientes[i].tags.join(', ') ?></span>
+                            <? } ?>
+                        </div>
+                    </div>
+                <? } ?>
+            </div>
+        </div>
+    <? } ?>
+
+    <div style="page-break-before: always;"></div>
+    
+    <div class="section-title">4. Parecer Tecnico e Termo de Anuencia Legal</div>
+    
+    <div class="termo-box">
+        <strong style="font-size:10pt; display:block; margin-bottom:8px; color:#1565c0;">PARECER TECNICO DO VISTORIADOR:</strong>
+        <?= dados.parecer_geral || 'O vistoriador nao registrou pareceres adicionais.' ?>
+    </div>
+    
+    <div class="termo-box">
+        As partes envolvidas (Locador e Locatario) declaram, sob as penas da lei e em comum acordo, que vistoriaram o imovel objeto da presente locacao. Confirmam que todas as informacoes, descricoes detalhadas dos materiais, anotacoes de avarias e os respectivos registros fotograficos contidos neste <strong>Laudo Tecnico de Vistoria de Imovel</strong> refletem exata e fielmente o real estado de conservacao do bem na presente data. 
+        <br><br>
+        O Locatario compromete-se a devolver o imovel nas exatas condicoes descritas e fotografadas neste documento ao termino do contrato de locacao, ressalvados os desgastes inerentes ao uso normal do tempo.
+    </div>
+
+    <div style="text-align: right; margin-top: 15px; margin-bottom: 25px; font-size: 10.5pt; font-weight: bold; color: #1565c0;">
+        Salinopolis-PA, <?= dataAtualFormatada ?>
+    </div>
+
+    <div class="signature-section">
+        <div class="signature-header">Assinaturas Referentes a Vistoria de ENTRADA do Imovel</div>
+        <table class="signature-table">
+            <tr>
+                <td>
+                    <div class="sign-line"></div>
+                    <div class="sign-name"><?= dados.etapa1_proprietario ?></div>
+                    <div class="sign-role">Locador(a) / Proprietario(a)</div>
+                </td>
+                <td>
+                    <div class="sign-line"></div>
+                    <div class="sign-name"><?= dados.etapa1_locatario ?></div>
+                    <div class="sign-role">Locatario(a)</div>
+                </td>
+                <td>
+                    <div class="sign-line"></div>
+                    <div class="sign-name"><?= dados.etapa1_vistoriador ?></div>
+                    <div class="sign-role">Vistoriador(a) Tecnico (Entrada)</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="signature-section" style="margin-top: 30px;">
+        <div class="signature-header" style="background:#e3f2fd;">Assinaturas Referentes a Vistoria de SAIDA / DEVOLUCAO do Imovel</div>
+        <table class="signature-table">
+            <tr>
+                <td>
+                    <div class="sign-line"></div>
+                    <div class="sign-name"><?= dados.etapa1_proprietario ?></div>
+                    <div class="sign-role">Locador(a) / Proprietario(a)</div>
+                </td>
+                <td>
+                    <div class="sign-line"></div>
+                    <div class="sign-name"><?= dados.etapa1_locatario ?></div>
+                    <div class="sign-role">Locatario(a)</div>
+                </td>
+                <td>
+                    <div class="sign-line"></div>
+                    <div class="sign-name">&nbsp;</div>
+                    <div class="sign-role">Vistoriador(a) Tecnico (Saida)</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="footer">
+        <strong>Palmer Imoveis</strong> - TV SAO SEBASTIAO, 1746, JOAO PAULO II, SALINOPOLIS-PA CEP: 68721000 | CRECI: 12.596
+        <div class="audit-hash">
+            DOCUMENTO ASSINADO DIGITALMENTE POR @<?= dados.audit_usuario || 'SISTEMA_AUTENTIKO' ?> EM <?= dados.audit_dataHora || 'N/A' ?> VIA TERMINAL SAAS (${<?= dados.audit_site || 'LOCAL' ?>}).<br>
+            HASH DE INTEGRIDADE SHA256: [<?= dados.audit_hash || 'PENDENTE_SINCRONIZACAO' ?>]
+        </div>
+    </div>
+
+</body>
+</html>
